@@ -31,6 +31,8 @@ These criteria will be evaluated experimentally. They are not yet confirmed.
 
 The project uses the *Smoke Fire Detection YOLO* dataset obtained from Kaggle.
 
+Dataset source: [Smoke Fire Detection YOLO](https://www.kaggle.com/datasets/sayedgamal99/smoke-fire-detection-yolo)
+
 The prepared dataset contains approximately 21,527 images:
 
 | Split | Images |
