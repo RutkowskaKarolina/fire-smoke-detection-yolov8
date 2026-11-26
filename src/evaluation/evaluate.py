@@ -240,7 +240,7 @@ def main():
     )
     parser.add_argument(
         "--data",
-        default="data/processed/data.yaml",
+        default="data/model_ready/data.yaml",
     )
     parser.add_argument(
         "--split",

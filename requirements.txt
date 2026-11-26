@@ -1,4 +1,18 @@
-# Python 3.11
+# Python 3.12.2
+
+# Object detection
 ultralytics==8.3.200
-PyYAML==6.0.2
+torch==2.15.0
+torchvision==0.29.2
+
+# Data processing and analysis
 numpy==2.2.6
+pandas==3.1.1
+PyYAML==6.0.2
+
+# Image processing and duplicate detection
+Pillow==13.0.0
+ImageHash==4.3.2
+
+# Data visualization
+matplotlib==3.11.2

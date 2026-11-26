@@ -1,0 +1,4 @@
+split,total_images,potentially_affected_images,percentage
+train,14122,5927,41.97
+val,3099,1430,46.14
+test,4306,2011,46.7

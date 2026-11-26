@@ -1,4 +1,4 @@
-# Fire and Smoke Detection — YOLOv8s Experimental Study
+# Fire and Smoke Detection - YOLOv8s Experimental Study
 
 Master's thesis research project focused on detecting fire and smoke in images using deep learning.
 
@@ -15,7 +15,7 @@ The investigated hyperparameters are:
 - Batch size
 - Data augmentation
 
-The baseline configuration (E0) is compared with controlled experimental variants (E1–E4). A combined configuration (E5) will be selected using validation results.
+The baseline configuration (E0) is compared with controlled experimental variants (E1-E4). A combined configuration (E5) will be selected using validation results.
 
 ### Research Hypothesis
 
@@ -33,171 +33,532 @@ The project uses the *Smoke Fire Detection YOLO* dataset obtained from Kaggle.
 
 Dataset source: [Smoke Fire Detection YOLO](https://www.kaggle.com/datasets/sayedgamal99/smoke-fire-detection-yolo)
 
-The prepared dataset contains approximately 21,527 images:
+The dataset contains 21,527 images with YOLO-format bounding-box annotations.
+
+### 2.1. Original Dataset Split
 
 | Split | Images |
 |---|---:|
 | Training | 14,122 |
 | Validation | 3,099 |
 | Test | 4,306 |
+| **Total** | **21,527** |
 
-Classes:
+### 2.2. Classes and Annotation Format
 
-- `0` — smoke
-- `1` — fire
+The dataset contains two object classes:
 
-The dataset uses YOLO-format bounding-box annotations.
+- `0` - smoke
+- `1` - fire
 
-The dataset is not included in this repository.
+Each annotation follows the YOLO format:
 
-The exact dataset version, licensing conditions, and redistribution permissions must be verified and documented before publication or redistribution.
+```text
+class_id x_center y_center width height
+```
 
-### Dataset Structure
+Bounding-box coordinates and dimensions are normalized relative to the original image dimensions.
 
-The preprocessing pipeline produces the following directory structure:
+| Variable | Description | Allowed values |
+|---|---|---|
+| class_id | Object class identifier | 0 or 1 |
+| x_center | Normalized horizontal center | 0-1 |
+| y_center | Normalized vertical center | 0-1 |
+| width | Normalized bounding-box width | Greater than 0, up to 1 |
+| height | Normalized bounding-box height | Greater than 0, up to 1 |
+
+Empty annotation files represent images without annotated fire or smoke objects.
+
+### Dataset Source and License
+
+The dataset is based on the D-Fire dataset developed by GAIA and distributed through Kaggle by Sayed Gamal.
+
+- Original dataset: [D-Fire](https://github.com/gaia-solutions-on-demand/DFireDataset)
+- Dataset distribution: [Smoke Fire Detection YOLO](https://www.kaggle.com/datasets/sayedgamal99/smoke-fire-detection-yolo)
+- License declared on Kaggle: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)
+- Access method: Download from Kaggle.
+- Dataset version: Version 1.
+- Original dataset download size: 3.12 GB.
+
+The dataset is used for academic research and experimental model development.
+
+The original images and annotations are not included in this repository.
+
+### 2.3. Dataset Structure
+
+The project separates original, cleaned, and final modelling-ready data:
 
 ```text
 data/
-├── raw/
-│   └── data/
-│       ├── train/
-│       ├── val/
-│       └── test/
-└── processed/
-    ├── train/
-    │   ├── images/
-    │   └── labels/
-    ├── val/
-    │   ├── images/
-    │   └── labels/
-    ├── test/
-    │   ├── images/
-    │   └── labels/
-    └── data.yaml
+    raw/
+        data/
+            train/
+                images/
+                labels/
+            val/
+                images/
+                labels/
+            test/
+                images/
+                labels/
+
+    processed/
+        train/
+            images/
+            labels/
+        val/
+            images/
+            labels/
+        test/
+            images/
+            labels/
+
+    model_ready/
+        train/
+            images/
+            labels/
+        val/
+            images/
+            labels/
+        test/
+            images/
+            labels/
+        data.yaml
 ```
 
-### Preprocessing
+- `data/raw/` contains the original dataset.
+- `data/processed/` contains cleaned annotations and images with the original split.
+- `data/model_ready/` contains the final group-based dataset split used in modelling experiments.
 
-After downloading and extracting the dataset, place the original files in the following directory structure:
+## 3. Data Preprocessing
 
-```text
-data/raw/data/
-├── train/
-│   ├── images/
-│   └── labels/
-├── val/
-│   ├── images/
-│   └── labels/
-└── test/
-    ├── images/
-    └── labels/
-```
+### 3.1. Annotation Cleaning
 
-Run the preprocessing script from the project root:
+The preprocessing pipeline validates annotation formats, class identifiers, numerical values, and bounding-box geometry.
 
-```powershell
-python src/preprocessing/prepare_dataset.py
-```
+The following operations were performed:
 
-The script:
+- Clipping bounding boxes extending beyond image boundaries.
+- Removing invalid zero-sized bounding boxes.
+- Preserving valid annotations.
+- Preserving images without annotated objects.
+- Recording annotation modifications in a preprocessing report.
 
-- Copies images into `data/processed/`.
-- Validates YOLO annotation format and class identifiers.
-- Clips bounding boxes to image boundaries.
-- Removes invalid bounding boxes.
-- Preserves the original train/validation/test split.
-- Records preprocessing changes.
+The preprocessing procedure identified 397 annotation issues.
 
-A detailed preprocessing report is generated at:
+| Operation | Count |
+|---|---:|
+| Bounding-box clipping | 379 |
+| Removal of zero-sized bounding boxes | 18 |
+| **Total** | **397** |
+
+All 18 images affected by bounding-box removal retained at least one valid annotation.
+
+The images were therefore preserved in the dataset.
+
+The preprocessing report is generated at:
 
 ```text
 reports/preprocessing_report.csv
 ```
 
-The script uses predefined input and output paths and does not support command-line arguments.
+### 3.2. Dataset Completeness
 
-### Dataset Validation
+All 21,527 images have corresponding annotation files.
 
-Before validating annotation values, check dataset completeness:
+No missing image-label pairs were identified.
 
-```powershell
-python src/preprocessing/check_dataset.py
+Following preprocessing, annotation validation reported zero errors under the implemented numerical tolerance.
+
+### 3.3. Image Preprocessing
+
+Original image resolutions are preserved during dataset preparation.
+
+Images are resized and padded by the Ultralytics data-loading pipeline according to the configured input image size of 640 pixels.
+
+Image normalization is handled internally by Ultralytics.
+
+Data augmentation is applied during training only. Validation and test images are not subject to training augmentation.
+
+Augmentation settings will remain controlled across experiments, except when augmentation itself is the investigated factor.
+
+## 4. Duplicate Detection and Data Leakage Prevention
+
+### 4.1. Exact Duplicate Detection
+
+SHA-256 hashing was used to identify byte-identical image files.
+
+No exact duplicate images were reported by the initial audit.
+
+### 4.2. Near-Duplicate Detection
+
+Perceptual hashing (pHash) was used to identify visually similar images.
+
+The initial cross-split analysis used a maximum Hamming distance of 5.
+
+| Statistic | Value |
+|---|---:|
+| Successfully hashed images | 21,527 |
+| Hashing failures | 0 |
+| Detected cross-split candidate pairs | 112,592 |
+
+Visual inspection of selected candidate pairs revealed recurring camera locations, similar backgrounds, and images captured under different environmental conditions.
+
+These similarities introduced a potential risk of data leakage between the original training, validation, and test sets.
+
+### 4.3. Similarity Threshold Selection
+
+Candidate image groups were analyzed using Hamming distance thresholds of 0, 2, and 4.
+
+A maximum Hamming distance of 4 was selected as the operational threshold for the final grouping procedure, supported by visual inspection of selected image groups.
+
+This threshold represents an empirical similarity criterion rather than a guarantee that all related scenes are identified.
+
+The final similarity analysis included both within-split and cross-split image pairs.
+
+| Statistic | Value |
+|---|---:|
+| Successfully hashed images | 21,527 |
+| Maximum Hamming distance | 4 |
+| Detected similarity pairs | 218,218 |
+
+### 4.4. Image Grouping
+
+Connected components of the image similarity graph were constructed using a Union-Find algorithm.
+
+Images connected through detected similarity relationships were assigned to the same group.
+
+| Statistic | Value |
+|---|---:|
+| Total image groups | 12,205 |
+| Single-image groups | 11,354 |
+| Multi-image groups | 851 |
+| Images in multi-image groups | 10,173 |
+| Largest image group | 1,206 |
+
+The grouping procedure also included images without detected similarity relationships.
+
+Connected-component grouping may introduce chaining effects, where indirectly connected images are not necessarily similar to every other image in the same group.
+
+### 4.5. Group-Based Dataset Splitting
+
+A deterministic group-based splitting procedure was implemented using random seed 42.
+
+The assignment algorithm attempts to preserve the original dataset proportions while balancing:
+
+- Total image counts.
+- Images containing smoke.
+- Images containing fire.
+- Images without annotated objects.
+- Smoke object counts.
+- Fire object counts.
+
+Each image group is assigned exclusively to one dataset split.
+
+### 4.6. Final Dataset Split
+
+| Split | Original images | Final images | Final proportion |
+|---|---:|---:|---:|
+| Training | 14,122 | 14,042 | 65.23% |
+| Validation | 3,099 | 3,128 | 14.53% |
+| Test | 4,306 | 4,357 | 20.24% |
+| **Total** | **21,527** | **21,527** | **100%** |
+
+No images were removed during the group-based splitting procedure.
+
+The final validation confirmed:
+
+- Zero detected cross-split image groups.
+- Zero cross-split similarity pairs among the 218,218 identified pairs.
+- Zero cross-split exact image hashes.
+- Zero missing image-label pairs.
+- Zero annotation validation errors.
+
+The final dataset split is fixed for all subsequent modelling experiments.
+
+The procedure reduces the identified risk of data leakage but cannot guarantee complete independence between all camera locations or visually related scenes.
+
+## 5. Exploratory Data Analysis (EDA)
+
+### 5.1. Class Distribution
+
+The cleaned dataset contains 26,539 annotated objects.
+
+| Class | Objects |
+|---|---:|
+| Smoke | 11,854 |
+| Fire | 14,685 |
+| **Total** | **26,539** |
+
+![Class distribution](reports/eda/plots/02_class_distribution.png)
+
+Fire annotations are more frequent than smoke annotations at the object level.
+
+However, the distribution of images containing each class differs from the distribution of individual objects.
+
+### 5.2. Image-Level Class Distribution
+
+| Category | Images | Percentage |
+|---|---:|---:|
+| Images containing smoke | 10,525 | 48.89% |
+| Images containing fire | 5,822 | 27.04% |
+| Images containing both classes | 4,658 | 21.64% |
+| Images without annotated objects | 9,838 | 45.70% |
+
+The smoke and fire categories overlap because a single image may contain both classes.
+
+![Positive and negative images](reports/eda/plots/03_positive_negative_images.png)
+
+Images without annotated objects are retained because they provide important background examples and support false-positive evaluation.
+
+### 5.3. Class Distribution Across Final Splits
+
+| Statistic | Train | Validation | Test |
+|---|---:|---:|---:|
+| Images | 14,042 | 3,128 | 4,357 |
+| Smoke images | 6,958 | 1,497 | 2,070 |
+| Fire images | 3,818 | 839 | 1,165 |
+| Negative images | 6,503 | 1,399 | 1,936 |
+| Smoke objects | 7,778 | 1,706 | 2,370 |
+| Fire objects | 9,636 | 2,114 | 2,935 |
+
+![Dataset split](reports/eda/plots/01_dataset_split.png)
+
+The final split maintains broadly comparable image-level class proportions while keeping detected image groups separated.
+
+### 5.4. Image Resolution
+
+| Statistic | Width (px) | Height (px) |
+|---|---:|---:|
+| Minimum | 162 | 142 |
+| Median | 1,061 | 700 |
+| Maximum | 4,288 | 2,848 |
+
+![Image resolutions](reports/eda/plots/04_image_resolutions.png)
+
+The dataset contains images with substantially different resolutions.
+
+The median aspect ratio is approximately 1.78, corresponding to a 16:9 image format.
+
+![Aspect ratios](reports/eda/plots/05_aspect_ratios.png)
+
+Resolution and aspect-ratio variability may affect the visibility of small objects after resizing.
+
+### 5.5. Bounding-Box Size Distribution
+
+Bounding-box area was analyzed relative to the original image area.
+
+| Class | Median normalized area |
+|---|---:|
+| Smoke | 0.142416 |
+| Fire | 0.005391 |
+
+![Bounding-box area distribution](reports/eda/plots/06_bbox_area_distribution.png)
+
+Smoke objects generally occupy substantially larger image regions than fire objects.
+
+The median relative bounding-box area for smoke is approximately 26 times larger than for fire.
+
+This difference may influence class-specific detection performance.
+
+### 5.6. Object Size Categories
+
+For exploratory analysis, objects were categorized using normalized bounding-box area:
+
+- Small: less than 1% of image area.
+- Medium: at least 1% and less than 10%.
+- Large: at least 10%.
+
+These are project-specific EDA categories rather than standard COCO object size definitions.
+
+| Object size | Smoke | Fire |
+|---|---:|---:|
+| Small | 2,384 | 9,455 |
+| Medium | 2,844 | 4,382 |
+| Large | 6,626 | 848 |
+
+![Object size categories](reports/eda/plots/07_object_size_categories.png)
+
+Approximately 64.4% of fire objects belong to the small-object category.
+
+In contrast, approximately 55.9% of smoke objects belong to the large-object category.
+
+Small fire objects may be particularly difficult to detect after image resizing.
+
+![Bounding-box dimensions](reports/eda/plots/08_bbox_dimensions.png)
+
+### 5.7. Bounding-Box Correlations
+
+Pearson correlations were calculated for normalized bounding-box dimensions and area.
+
+| Variables | Correlation |
+|---|---:|
+| Width and height | 0.8314 |
+| Width and area | 0.9234 |
+| Height and area | 0.8994 |
+
+![Bounding-box correlations](reports/eda/plots/09_bbox_correlations.png)
+
+The strong positive correlations are consistent with bounding-box geometry.
+
+Since area is calculated from width and height, these relationships should not be interpreted as independent predictive associations.
+
+### 5.8. Dataset Limitations
+
+The exploratory analysis identified several limitations:
+
+- Repeated camera locations and similar backgrounds.
+- Unequal object size distributions between classes.
+- Different image resolutions and aspect ratios.
+- Potential annotation inconsistencies.
+- Very small annotated objects.
+- Unequal numbers and sizes of image groups across dataset splits.
+- Potential residual scene similarity not captured by perceptual hashing.
+
+The dataset may contain visible individuals, vehicles, timestamps, or other contextual information.
+
+No personal identification is performed as part of this research.
+
+Generalization to previously unseen environments and camera locations cannot be guaranteed without additional independent evaluation.
+
+## 6. Reproducing the Dataset Preparation Pipeline
+
+All commands should be executed from the project root directory.
+
+### Step 1 - Download the Dataset
+
+Download the dataset from Kaggle and extract it into:
+
+```text
+data/raw/data/
 ```
 
-The script checks the number of images and label files in each dataset split and identifies images without corresponding annotation files.
+The directory must contain `train`, `val`, and `test` subdirectories with corresponding `images` and `labels` folders.
 
-The completeness check confirmed:
-
-| Split | Images | Label files | Missing labels |
-|---|---:|---:|---:|
-| Train | 14,122 | 14,122 | 0 |
-| Validation | 3,099 | 3,099 | 0 |
-| Test | 4,306 | 4,306 | 0 |
-
-All 21,527 images have corresponding label files. Empty annotation files are permitted for images without annotated objects.
-
-This check does not detect duplicate images or data leakage between splits.
-
-After preprocessing, validate the YOLO annotations by running:
+### Step 2 - Prepare and Validate Annotations
 
 ```powershell
+python src/preprocessing/prepare_dataset.py
+python src/preprocessing/check_dataset.py
 python src/preprocessing/validate_labels.py
 ```
 
-The script checks:
+### Step 3 - Perform the Initial Dataset Audit
 
-- Annotation format and numerical values.
-- Valid class identifiers.
-- Bounding-box dimensions.
-- Normalized coordinates.
-- Bounding boxes extending beyond image boundaries.
-
-The output includes the number of checked label files, detected errors, and bounding-box boundary violations.
-
-A successful validation should report:
-
-```text
-Total errors: 0
+```powershell
+python src/eda/analyze_dataset.py
+python src/eda/check_duplicates.py
+python src/eda/check_near_duplicates.py
+python src/eda/analyze_near_duplicates.py
+python src/eda/visualize_duplicates.py
+python src/eda/analyze_duplicate_groups.py
+python src/eda/visualize_duplicate_groups.py
 ```
 
-The number of checked label files should also be compared with the expected dataset structure.
+### Step 4 - Construct Image Groups
 
-This script validates existing annotation files; it does not independently verify that every image has a corresponding label file.
-
-### Dataset Configuration
-
-A dataset configuration template is provided in:
-
-```text
-config/data.yaml
+```powershell
+python src/eda/check_all_near_duplicates.py
+python src/eda/build_image_groups.py
+python src/eda/analyze_group_labels.py
 ```
 
-To configure the dataset:
+### Step 5 - Create and Validate the Group-Based Split
 
-1. Download the *Smoke Fire Detection YOLO* dataset from Kaggle.
-2. Place the original files in `data/raw/data/`, following the structure described above.
-3. Run the preprocessing script and validate the resulting annotations.
-4. Copy `config/data.yaml` to `data/processed/data.yaml`.
-5. In the copied file, replace the `path` value with the absolute path to your local `data/processed/` directory.
-6. Verify that the `train`, `val`, and `test` directories contain the corresponding `images/` and `labels/` subdirectories.
+```powershell
+python src/preprocessing/create_group_split.py
+python src/eda/validate_group_split.py
+```
 
-The training configuration in `config/baseline.yaml` references `data/processed/data.yaml`.
+### Step 6 - Inspect Images Affected by Annotation Removal
 
-The dataset configuration must be adapted to the execution environment, such as Windows, Linux, or Google Colab.
+```powershell
+python src/eda/visualize_removed_labels.py
+```
 
-The class identifiers must remain unchanged: `0` for smoke and `1` for fire.
+### Step 7 - Build the Final Dataset
 
-## 3. Environment and Dependencies
+```powershell
+python src/preprocessing/build_final_dataset.py
+python src/preprocessing/validate_final_dataset.py
+```
+
+The final dataset is generated in:
+
+```text
+data/model_ready/
+```
+
+The dataset-building script generates the final YOLO dataset configuration automatically.
+
+The target directory must not already exist when building a new final dataset.
+
+### Step 8 - Generate Final EDA Statistics and Figures
+
+```powershell
+python src/eda/analyze_image_bbox_sizes.py
+python src/eda/generate_eda_plots.py
+```
+
+The generated figures are stored in:
+
+```text
+reports/eda/plots/
+```
+
+### Step 9 - Verify YOLO Dataset Configuration
+
+```powershell
+python -c "from ultralytics.data.utils import check_det_dataset; d = check_det_dataset('data/model_ready/data.yaml', autodownload=False); print(d['names'])"
+```
+
+The expected class mapping is:
+
+```text
+{0: 'smoke', 1: 'fire'}
+```
+
+The generated dataset configuration contains an environment-specific absolute path.
+
+When transferring the dataset to another machine or Google Colab, the dataset path must be adapted to the new environment.
+
+### Generated Reproducibility Reports
+
+The pipeline generates intermediate and final reports, including:
+
+```text
+reports/
+    preprocessing_report.csv
+    eda/
+        exact_duplicates.csv
+        near_duplicates_cross_split.csv
+        near_duplicates_summary.csv
+        near_duplicates_all.csv
+        image_groups.csv
+        group_statistics.csv
+        group_split.csv
+        final_dataset_manifest.csv
+        image_sizes.csv
+        bbox_sizes.csv
+        bbox_correlations.csv
+        plots/
+```
+
+Large generated reports are excluded from Git tracking and can be recreated by executing the corresponding scripts.
+
+Selected statistical summaries, EDA figures, the preprocessing report, image group assignments, group split assignments, and the final dataset manifest are retained in the repository to support reproducibility.
+
+## 7. Environment and Dependencies
 
 The project was prepared locally using:
 
 - Python 3.12.2
-- Ultralytics YOLO 8.3.200
-- PyTorch
+- Ultralytics 8.3.200
+- PyTorch 2.15.0
 - PyCharm
 - Windows PowerShell
 
-Full experiments are planned for a GPU environment, such as Google Colab Pro.
+Full training experiments are planned for a GPU environment, such as Google Colab Pro.
 
 ### Installation
 
@@ -208,15 +569,19 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-Install dependencies:
+Install the project dependencies:
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-All commands below should be executed from the project root directory.
+The dependency versions are recorded in `requirements.txt`.
 
-## 4. Baseline Training (E0)
+GPU-specific PyTorch compatibility must be verified separately when configuring the Google Colab environment.
+
+All commands should be executed from the project root directory.
+
+## 8. Baseline Training (E0)
 
 The baseline uses the YOLOv8s architecture initialized from pretrained `yolov8s.pt` weights.
 
@@ -226,34 +591,41 @@ The baseline configuration is stored in:
 config/baseline.yaml
 ```
 
+The configuration references the final dataset:
+
+```text
+data/model_ready/data.yaml
+```
+
 To start baseline training:
 
 ```powershell
 python src/training/train.py --config config/baseline.yaml
 ```
 
-The baseline configuration (E0) uses the following fixed training parameters:
+The baseline configuration uses the following fixed training parameters:
 
 | Parameter | Value |
 |---|---|
-| Model | YOLOv8s (`yolov8s.pt`) |
+| Model | YOLOv8s |
+| Initial weights | yolov8s.pt |
 | Epochs | 100 |
 | Image size | 640 |
 | Batch size | 16 |
 | Optimizer | SGD |
-| Initial learning rate (`lr0`) | 0.01 |
+| Initial learning rate | 0.01 |
 | Momentum | 0.937 |
 | Weight decay | 0.0005 |
 | Random seed | 42 |
 | Deterministic training | Enabled |
 
-The optimizer is explicitly set to `SGD` rather than `auto` to prevent automatic optimizer selection from overriding the configured learning rate.
+The optimizer is explicitly set to SGD rather than `auto` to prevent automatic optimizer selection from overriding the configured learning rate.
 
 These settings define the reference configuration for subsequent controlled experiments.
 
-Training artifacts and model checkpoints are saved under the `models/` directory and are excluded from Git tracking.
+Training artifacts and model checkpoints are saved under `models/` and excluded from Git tracking.
 
-## 5. Experimental Design
+## 9. Experimental Design
 
 The experiments follow a controlled comparison:
 
@@ -266,21 +638,27 @@ The experiments follow a controlled comparison:
 | E4 | Data augmentation |
 | E5 | Combined configuration selected on validation data |
 
-The YOLOv8s architecture, dataset split, and initial pretrained weights remain fixed.
+The YOLOv8s architecture, final dataset split, and initial pretrained weights remain fixed.
 
 The test set must not be used to select hyperparameters.
 
-The currently implemented experimental configuration files are located in `config/experiments/`. Additional configurations will be added as the experimental study progresses.
+The currently implemented experimental configurations are located in:
 
-## 6. Evaluation
+```text
+config/experiments/
+```
 
-The evaluation script is:
+Additional configurations will be added as the experimental study progresses.
+
+## 10. Evaluation
+
+The evaluation script is located at:
 
 ```text
 src/evaluation/evaluate.py
 ```
 
-It calculates:
+The following metrics are calculated:
 
 - mAP@0.5
 - mAP@0.5:0.95
@@ -288,44 +666,43 @@ It calculates:
 - Recall
 - FP/image
 
-### Validation
+### 10.1. Validation
 
 After training E0, run:
 
 ```powershell
-python src/evaluation/evaluate.py --weights models/E0_baseline/weights/best.pt --data data/processed/data.yaml --split val
+python src/evaluation/evaluate.py --weights models/E0_baseline/weights/best.pt --data data/model_ready/data.yaml --split val
 ```
 
-### Held-out Test
+Validation results are used to compare experimental configurations and select the combined E5 configuration.
+
+### 10.2. Held-Out Test
 
 After experimental configurations have been selected and frozen, run:
 
 ```powershell
-python src/evaluation/evaluate.py --weights models/E0_baseline/weights/best.pt --data data/processed/data.yaml --split test
+python src/evaluation/evaluate.py --weights models/E0_baseline/weights/best.pt --data data/model_ready/data.yaml --split test
 ```
 
 The selected E5 checkpoint must also be evaluated on the held-out test set.
 
-### FP/image Methodology
+### 10.3. FP/image Methodology
 
 False positives are counted using class-aware one-to-one matching between predictions and ground-truth bounding boxes.
 
-The evaluation settings are:
-
 | Parameter | Value |
 |---|---|
-| Confidence threshold for mAP, Precision and Recall | 0.001 |
+| Confidence threshold for standard detection metrics | 0.001 |
 | Confidence threshold for FP/image | 0.25 |
 | NMS IoU threshold | 0.70 |
 | Ground-truth matching IoU | 0.50 |
 | Image size | 640 |
 
-
 Predictions are processed in descending confidence order.
 
 Each ground-truth object can be matched to at most one prediction of the same class.
 
-A prediction is considered a true positive if it matches an unmatched ground-truth object of the same class with IoU ≥ 0.50.
+A prediction is considered a true positive if it matches an unmatched ground-truth object of the same class with IoU greater than or equal to 0.50.
 
 Unmatched predictions are counted as false positives.
 
@@ -335,55 +712,105 @@ FP/image is calculated as:
 
 Images without annotated objects are included in the denominator.
 
-The confidence threshold and NMS IoU threshold are held constant across experimental configurations for FP/image comparisons.
+Standard YOLO detection metrics are calculated using a confidence threshold of 0.001.
 
-Standard YOLO detection metrics (mAP@0.5, mAP@0.5:0.95, Precision, and Recall) are calculated using a confidence threshold of 0.001. FP/image is calculated separately using a fixed confidence threshold of 0.25. The NMS IoU threshold is 0.70 for both procedures. These evaluation settings remain identical across all experimental configurations (E0–E5).
-## 7. Technical Verification
+FP/image is calculated separately using a fixed confidence threshold of 0.25.
 
-The project has undergone initial local verification:
+The NMS IoU threshold is 0.70 for both procedures.
 
-- Dataset preprocessing and annotation validation completed.
-- Validation split: 3,099 images, no missing label files.
-- Test split: 4,306 images, no missing label files.
+These evaluation settings remain identical across all experimental configurations.
+
+## 11. Technical Verification
+
+The project has undergone local technical verification.
+
+### Experimental Infrastructure
+
 - One-epoch CPU smoke test completed successfully.
 - Evaluation script passed Python syntax checking.
 - Basic one-to-one matching tests completed.
 - FP counting tested on real validation images.
 
-The preprocessing pipeline reported 397 annotation changes:
+These initial tests were performed before the final group-based dataset split was introduced.
 
-- 379 bounding-box clipping operations.
-- 18 removals of invalid zero-sized bounding boxes.
+The smoke test is not considered a baseline research experiment.
 
-The smoke test was conducted on a small subset of the training data and is not considered a baseline research experiment.
+### Final Dataset Verification
 
-Full baseline training, experimental comparisons, and final held-out test evaluation remain pending.
+- All 21,527 images preserved.
+- All images have corresponding annotation files.
+- Final annotation validation completed without errors.
+- Group-based dataset split validated.
+- No detected similarity pairs crossing the final dataset splits.
+- No exact image hashes crossing the final dataset splits.
+- Final YOLO dataset configuration successfully verified.
+- Nine exploratory analysis figures generated.
 
-## 8. Reproducibility
+Full GPU training and end-to-end modelling verification using the final dataset remain pending.
+
+## 12. Reproducibility
 
 The project uses YAML configuration files and a fixed primary random seed of 42.
 
-The dataset is not committed to the repository, and local dataset paths must be configured before running experiments.
+The original dataset is not committed to the repository.
 
-For each full experiment, the following should be recorded:
+For each full experiment, the following information should be recorded:
 
 - Experiment configuration.
-- Dataset version and preprocessing procedure.
-- Python, PyTorch, and Ultralytics versions.
+- Dataset version and source.
+- Data preprocessing procedure.
+- Final dataset manifest.
+- Python and library versions.
 - GPU environment.
 - Initial model weights.
 - Random seed.
 - Training metrics and artifacts.
-- Validation and test results.
+- Validation results.
+- Final test results, where applicable.
 
 To reproduce an experiment, the same dataset split, initial weights, training configuration, and evaluation protocol should be used.
 
-The repository is under development and does not yet contain final experimental results.
+Deterministic settings are enabled where supported, although exact numerical reproducibility across different hardware and software environments cannot be guaranteed.
 
-## 9. Project Status
+## 13. Project Status
 
-Task 03 experimental infrastructure has been implemented and partially verified through local technical tests.
+### Task 03 - Experimental Plan and Study Design
 
-The repository currently includes preprocessing, annotation validation, baseline training, experimental configurations, and evaluation scripts.
+- [x] Research hypothesis defined.
+- [x] Baseline configuration implemented.
+- [x] Experimental protocol established.
+- [x] Evaluation methodology implemented.
+- [x] Initial technical verification completed.
 
-The full YOLOv8s training experiments and final scientific evaluation have not yet been completed.
+### Task 04 - Data, EDA, and Feature Engineering
+
+- [x] Dataset audit.
+- [x] Annotation cleaning.
+- [x] Exact duplicate analysis.
+- [x] Near-duplicate analysis.
+- [x] Image grouping.
+- [x] Group-based dataset splitting.
+- [x] Final dataset construction.
+- [x] Final dataset validation.
+- [x] Exploratory data analysis.
+- [x] EDA visualization.
+- [x] Dependency documentation.
+- [x] Dataset source verification.
+- [x] Dataset license verification (CC0 1.0).
+- [x] Exact dataset version verification (Version 1).
+
+### Task 05 - Baseline Models
+
+- [ ] Final GPU environment configuration.
+- [ ] Baseline training.
+- [ ] Baseline evaluation.
+- [ ] Baseline results analysis.
+
+### Task 06 - Target Model
+
+- [ ] Controlled hyperparameter experiments.
+- [ ] Combined configuration selection.
+- [ ] Final held-out test evaluation.
+- [ ] Research hypothesis verification.
+
+The repository is under active development and does not yet contain final experimental results.

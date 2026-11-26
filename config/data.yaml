@@ -1,4 +1,4 @@
-path: /path/to/fire-smoke-detection/data/processed
+path: /path/to/fire-smoke-detection/data/model_ready
 
 train: train/images
 val: val/images

@@ -1,20 +1,44 @@
+# Python environment
 .venv/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# Datasets
 data/raw/*
 data/processed/*
+data/model_ready/*
+
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+!data/model_ready/.gitkeep
+
+# Model artifacts
 models/*
 !models/.gitkeep
+*.pt
+
+# Generated reports
 reports/*
 !reports/.gitkeep
+
+# EDA plots and selected statistics
+!reports/eda/
+reports/eda/*
+!reports/eda/plots/
+!reports/eda/plots/*.png
+!reports/eda/bbox_correlations.csv
+!reports/eda/near_duplicates_summary.csv
+
 # PyCharm
 .idea/
 
-# Model weights
-*.pt
-
 # Local experiment outputs
 runs/
+*.cache
+
+# Dataset reproducibility reports
+!reports/preprocessing_report.csv
+!reports/eda/image_groups.csv
+!reports/eda/group_split.csv
+!reports/eda/final_dataset_manifest.csv

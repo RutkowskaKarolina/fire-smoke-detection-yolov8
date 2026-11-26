@@ -1,9 +1,8 @@
-
 # E0 - baseline YOLOv8s
 # Fixed reference configuration for all experiments
 
 model: yolov8s.pt
-data: data/processed/data.yaml
+data: data/model_ready/data.yaml
 
 # Training parameters
 epochs: 100
