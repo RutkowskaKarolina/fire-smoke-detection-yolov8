@@ -20,4 +20,4 @@ deterministic: true
 # Experiment outputs
 project: models
 name: E0_baseline
-exist_ok: true
+exist_ok: false

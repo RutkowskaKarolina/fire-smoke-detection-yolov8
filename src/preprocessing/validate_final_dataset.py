@@ -7,6 +7,7 @@ import math
 ROOT = Path(__file__).resolve().parents[2]
 DATASET = ROOT / "data/model_ready"
 MANIFEST = ROOT / "reports/eda/final_dataset_manifest.csv"
+REPAIR_REPORT = ROOT / "reports/preprocessing/jpeg_repair_report.csv"
 
 SPLITS = ("train", "val", "test")
 
@@ -27,6 +28,28 @@ expected_files = set()
 
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+# Load documented JPEG repairs
+repair_records = {}
+verified_repairs = set()
+
+if REPAIR_REPORT.is_file():
+    with REPAIR_REPORT.open(
+        "r", encoding="utf-8", newline=""
+    ) as file:
+        for row in csv.DictReader(file):
+            if row["status"] in (
+                "repaired",
+                "repaired_during_sanity_check"
+            ):
+                key = Path(row["image"]).as_posix()
+
+                if key in repair_records:
+                    raise ValueError(f"Duplicate repair record: {key}")
+
+                repair_records[key] = row
+
+print(f"Documented JPEG repairs: {len(repair_records)}")
 
 
 with MANIFEST.open(
@@ -66,9 +89,27 @@ for index, row in enumerate(rows, start=1):
 
     # Verify image integrity
     image_hash = sha256(image)
+    source_hash = sha256(source_image)
+    image_key = image.relative_to(ROOT).as_posix()
 
-    if image_hash != sha256(source_image):
-        errors.append(f"Image changed: {image}")
+    repair = repair_records.get(image_key)
+
+    if repair is not None:
+        if (
+                repair["split"] == split
+                and split in ("train", "val")
+                and source_hash in (
+                repair["sha256_before"],
+                repair["sha256_after"]
+        )
+                and repair["sha256_after"] == image_hash
+        ):
+            verified_repairs.add(image_key)
+        else:
+            errors.append(f"JPEG repair hash mismatch: {image}")
+
+    elif image_hash != source_hash:
+        errors.append(f"Undocumented image change: {image}")
 
     image_hash_splits[image_hash].add(split)
 
@@ -143,6 +184,11 @@ for path in actual_files - expected_files:
 for path in expected_files - actual_files:
     errors.append(f"Missing file: {path}")
 
+# Check that all documented repairs were verified
+for key in repair_records.keys() - verified_repairs:
+    errors.append(f"Unverified JPEG repair: {key}")
+
+print(f"Verified JPEG repairs: {len(verified_repairs)}")
 
 # Check split integrity
 leaking_groups = sum(

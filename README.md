@@ -182,6 +182,61 @@ Data augmentation is applied during training only. Validation and test images ar
 
 Augmentation settings will remain controlled across experiments, except when augmentation itself is the investigated factor.
 
+### 3.4. JPEG Integrity and Dataset Version 2
+
+During GPU environment verification, JPEG end-marker issues were identified in the final modelling-ready dataset.
+
+A total of 85 JPEG images required repair:
+
+- Training split: 83 images.
+- Validation split: 2 images.
+- Test split: 0 images modified.
+
+One image was automatically repaired by Ultralytics during the initial GPU sanity check. The remaining 84 images were repaired explicitly using Pillow.
+
+The explicit repair procedure uses EXIF orientation handling, RGB conversion, JPEG quality 100, and disabled chroma subsampling.
+
+Image dimensions, annotation files, image identifiers, group assignments, and dataset split membership were preserved.
+
+The repair procedure is documented in:
+
+`src/preprocessing/repair_jpeg.py`
+
+The original repair report is stored in:
+
+`reports/preprocessing/jpeg_repair_report.csv`
+
+The report records image paths, split membership, SHA-256 hashes before and after repair, available image dimensions, and repair status.
+
+The repaired dataset is designated as `model_ready v2`.
+
+The reference dataset archive and repair archive are stored in the project's Google Drive storage:
+
+- `model_ready_v2.zip`
+- `jpeg_repairs.zip`
+
+All 85 repaired images were synchronized between Google Colab and the local environment and verified against the reference SHA-256 hashes.
+
+Five local source images already matched their documented post-repair hashes. The validator therefore accepts either the documented pre-repair or post-repair source hash, while requiring an exact post-repair hash for the final image.
+
+Final dataset validation confirmed:
+
+| Validation criterion | Result |
+|---|---:|
+| Documented JPEG repairs | 85 |
+| Verified JPEG repairs | 85 |
+| Total images | 21,527 |
+| Total objects | 26,539 |
+| Negative images | 9,838 |
+| Total groups | 12,205 |
+| Cross-split groups | 0 |
+| Cross-split exact hashes | 0 |
+| Validation errors | 0 |
+
+The original group-based split remains unchanged.
+
+JPEG recompression may produce different binary outputs across software environments. Therefore, the verified reference archive, rather than repeated JPEG recompression, is used for exact reproduction of the repaired dataset.
+
 ## 4. Duplicate Detection and Data Leakage Prevention
 
 ### 4.1. Exact Duplicate Detection
@@ -480,7 +535,6 @@ python src/eda/visualize_removed_labels.py
 
 ```powershell
 python src/preprocessing/build_final_dataset.py
-python src/preprocessing/validate_final_dataset.py
 ```
 
 The final dataset is generated in:
@@ -492,6 +546,37 @@ data/model_ready/
 The dataset-building script generates the final YOLO dataset configuration automatically.
 
 The target directory must not already exist when building a new final dataset.
+
+### Step 7a - Restore the Reference Dataset Version
+
+For Task 05 and subsequent modelling experiments, use the frozen group assignments and the reference `model_ready v2` dataset.
+
+Do not regenerate image groups or dataset split assignments when reproducing the modelling experiments.
+
+After building the original modelling-ready dataset, obtain the reference `jpeg_repairs.zip` archive from the project's Google Drive storage.
+
+Extract the archive into the project root directory, preserving its internal directory structure and replacing the documented images.
+
+Alternatively, restore the complete `model_ready_v2.zip` reference dataset archive.
+
+Adapt the absolute dataset path in `data/model_ready/data.yaml` to the current environment.
+
+Run the final dataset validator:
+
+```powershell
+python src/preprocessing/validate_final_dataset.py
+```
+
+Expected results:
+
+- Documented JPEG repairs: 85.
+- Verified JPEG repairs: 85.
+- Total errors: 0.
+- PASS: Final dataset validated.
+
+The `repair_jpeg.py` script documents the explicit repair procedure but is not required when restoring the verified reference archive.
+
+The reference archives are not included in Git. Access to the project's external artifact storage is required for exact restoration.
 
 ### Step 8 - Generate Final EDA Statistics and Figures
 
@@ -581,6 +666,35 @@ GPU-specific PyTorch compatibility must be verified separately when configuring 
 
 All commands should be executed from the project root directory.
 
+### Google Colab GPU Environment
+
+The GPU environment was configured and technically verified using Google Colab Pro.
+
+| Component | Version or specification |
+|---|---|
+| Operating system | Linux |
+| Python | 3.13.16 |
+| Ultralytics | 8.3.200 |
+| PyTorch | 2.14.1+cu130 |
+| Torchvision | 0.29.1+cu130 |
+| CUDA | 13.0 |
+| GPU | NVIDIA Tesla T4 |
+| Pillow | 11.3.0 |
+
+CUDA availability and GPU tensor operations were verified successfully.
+
+A one-epoch YOLOv8s sanity check was completed using approximately 5% of the training split and the full validation split.
+
+The sanity check confirmed that the training and validation pipelines could execute successfully on the GPU.
+
+The sanity-check checkpoint and metrics are not used as baseline research results.
+
+The full experiments will start from the original pretrained weights.
+
+Google Drive is used for persistent dataset storage, training artifacts, and model checkpoints.
+
+The actual environment and GPU specifications will be recorded for each full experiment.
+
 ## 8. Baseline Training (E0)
 
 The baseline uses the YOLOv8s architecture initialized from pretrained `yolov8s.pt` weights.
@@ -625,6 +739,46 @@ These settings define the reference configuration for subsequent controlled expe
 
 Training artifacts and model checkpoints are saved under `models/` and excluded from Git tracking.
 
+### 8.1. Additional Lightweight Baseline (YOLOv8n)
+
+YOLOv8n is included as an additional lightweight reference detector to support the comparative baseline analysis required in Task 05.
+
+The model is initialized from pretrained `yolov8n.pt` weights.
+
+Its configuration is stored in:
+
+`config/baseline_yolov8n.yaml`
+
+To start training:
+
+```powershell
+python src/training/train.py --config config/baseline_yolov8n.yaml
+```
+
+Both baseline models use the same dataset version, frozen dataset split, training hyperparameters, primary random seed, and evaluation protocol.
+
+| Parameter | E0 | Additional baseline |
+|---|---|---|
+| Architecture | YOLOv8s | YOLOv8n |
+| Initial weights | yolov8s.pt | yolov8n.pt |
+| Epochs | 100 | 100 |
+| Image size | 640 | 640 |
+| Batch size | 16 | 16 |
+| Optimizer | SGD | SGD |
+| Initial learning rate | 0.01 | 0.01 |
+| Momentum | 0.937 | 0.937 |
+| Weight decay | 0.0005 | 0.0005 |
+| Random seed | 42 | 42 |
+| Dataset version | model_ready v2 | model_ready v2 |
+
+YOLOv8n provides a lightweight deep-learning reference rather than a classical machine-learning baseline.
+
+Its inclusion does not modify the primary research objective.
+
+The additional baseline is excluded from the E0-E5 hyperparameter optimization study and is not the reference model for hypothesis H1.
+
+YOLOv8s E0 remains the primary experimental baseline.
+
 ## 9. Experimental Design
 
 The experiments follow a controlled comparison:
@@ -666,6 +820,7 @@ The following metrics are calculated:
 - Recall
 - FP/image
 
+
 ### 10.1. Validation
 
 After training E0, run:
@@ -673,6 +828,16 @@ After training E0, run:
 ```powershell
 python src/evaluation/evaluate.py --weights models/E0_baseline/weights/best.pt --data data/model_ready/data.yaml --split val
 ```
+
+To evaluate the additional lightweight baseline:
+
+```powershell
+python src/evaluation/evaluate.py --weights models/baseline_yolov8n/weights/best.pt --data data/model_ready/data.yaml --split val
+```
+
+Both baseline models are evaluated using identical evaluation settings.
+
+The held-out test set is not used during baseline development or hyperparameter selection.
 
 Validation results are used to compare experimental configurations and select the combined E5 configuration.
 
@@ -746,7 +911,18 @@ The smoke test is not considered a baseline research experiment.
 - Final YOLO dataset configuration successfully verified.
 - Nine exploratory analysis figures generated.
 
-Full GPU training and end-to-end modelling verification using the final dataset remain pending.
+
+### GPU and JPEG Integrity Verification
+
+- Google Colab GPU environment successfully configured.
+- One-epoch GPU sanity check completed.
+- 85 JPEG repairs documented and verified.
+- Reference dataset archive created and checked.
+- Local dataset synchronized with the repaired reference images.
+- Final dataset validation completed with zero errors.
+- Original group-based dataset split preserved.
+
+Full baseline training and scientific evaluation remain pending.
 
 ## 12. Reproducibility
 
@@ -799,11 +975,20 @@ Deterministic settings are enabled where supported, although exact numerical rep
 - [x] Dataset license verification (CC0 1.0).
 - [x] Exact dataset version verification (Version 1).
 
+
 ### Task 05 - Baseline Models
 
-- [ ] Final GPU environment configuration.
-- [ ] Baseline training.
-- [ ] Baseline evaluation.
+- [x] Final GPU environment configuration.
+- [x] GPU sanity check.
+- [x] JPEG integrity verification and repair.
+- [x] Reference dataset version 2 preparation.
+- [x] Final dataset validation.
+- [x] YOLOv8s baseline configuration.
+- [x] Additional YOLOv8n baseline configuration.
+- [ ] Full YOLOv8s baseline training.
+- [ ] Full YOLOv8n baseline training.
+- [ ] Comparative baseline evaluation.
+- [ ] Baseline error analysis.
 - [ ] Baseline results analysis.
 
 ### Task 06 - Target Model

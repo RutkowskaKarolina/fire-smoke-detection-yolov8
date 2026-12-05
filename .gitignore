@@ -42,3 +42,13 @@ runs/
 !reports/eda/image_groups.csv
 !reports/eda/group_split.csv
 !reports/eda/final_dataset_manifest.csv
+
+# Canonical JPEG repair report
+!reports/preprocessing/
+reports/preprocessing/*
+!reports/preprocessing/jpeg_repair_report.csv
+
+# Dataset archives for Google Colab
+/model_ready.zip
+/model_ready_v2.zip
+/jpeg_repairs.zip
