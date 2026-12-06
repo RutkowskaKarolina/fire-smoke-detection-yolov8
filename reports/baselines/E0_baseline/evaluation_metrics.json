@@ -1,0 +1,52 @@
+{
+  "experiment": "E0",
+  "model": "YOLOv8s",
+  "checkpoint": "best.pt",
+  "dataset_version": "model_ready v2",
+  "split": "val",
+  "seed": 42,
+  "planned_epochs": 100,
+  "completed_epochs": 47,
+  "training_status": "interrupted",
+  "training_time_hours": 3.8112,
+  "training_device": "NVIDIA Tesla T4",
+  "evaluation_device": "CPU",
+  "images": 3128,
+  "negative_images": 1399,
+  "instances": 3820,
+  "evaluation_settings": {
+    "imgsz": 640,
+    "standard_confidence": 0.001,
+    "fp_confidence": 0.25,
+    "nms_iou": 0.70,
+    "matching_iou": 0.50,
+    "matching": "class-aware one-to-one, descending confidence"
+  },
+  "overall_metrics": {
+    "mAP50": 0.642459,
+    "mAP50_95": 0.341549,
+    "precision": 0.660731,
+    "recall": 0.572467,
+    "false_positives": 1050,
+    "fp_per_image": 0.335678
+  },
+  "per_class_metrics": {
+    "smoke": {
+      "instances": 1706,
+      "precision": 0.629,
+      "recall": 0.426,
+      "mAP50": 0.528,
+      "mAP50_95": 0.253
+    },
+    "fire": {
+      "instances": 2114,
+      "precision": 0.692,
+      "recall": 0.719,
+      "mAP50": 0.757,
+      "mAP50_95": 0.430
+    }
+  },
+  "per_class_metrics_decimals": 3,
+  "test_set_used": false,
+  "results_status": "preliminary"
+}

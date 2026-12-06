@@ -52,3 +52,13 @@ reports/preprocessing/*
 /model_ready.zip
 /model_ready_v2.zip
 /jpeg_repairs.zip
+
+# Baseline experiment reports
+!reports/baselines/
+reports/baselines/*
+!reports/baselines/E0_baseline/
+reports/baselines/E0_baseline/*
+!reports/baselines/E0_baseline/*.csv
+!reports/baselines/E0_baseline/*.png
+!reports/baselines/E0_baseline/*.json
+!reports/baselines/E0_baseline/*.jpg
