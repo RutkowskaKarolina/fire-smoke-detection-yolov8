@@ -561,7 +561,7 @@ Alternatively, restore the complete `model_ready_v2.zip` reference dataset archi
 
 Adapt the absolute dataset path in `data/model_ready/data.yaml` to the current environment.
 
-Run the final dataset validator:
+Run the final dataset validator in the local environment with the source images in `data/processed/` available:
 
 ```powershell
 python src/preprocessing/validate_final_dataset.py
@@ -573,6 +573,8 @@ Expected results:
 - Verified JPEG repairs: 85.
 - Total errors: 0.
 - PASS: Final dataset validated.
+
+When restoring only the reference archive in Colab, the full validator cannot check source images that are absent. Instead, verify image-label counts, the dataset YAML path and class mapping, and the SHA-256 hashes of all 85 repaired final images against `sha256_after` in the repair report. This is a limited restoration check, not a replacement for the full local dataset validation.
 
 The `repair_jpeg.py` script documents the explicit repair procedure but is not required when restoring the verified reference archive.
 
@@ -643,7 +645,7 @@ The project was prepared locally using:
 - PyCharm
 - Windows PowerShell
 
-Full training experiments are planned for a GPU environment, such as Google Colab Pro.
+Both Task 05 baseline training runs and final validation evaluations were completed on NVIDIA Tesla T4 GPUs in Google Colab.
 
 ### Installation
 
@@ -689,11 +691,11 @@ The sanity check confirmed that the training and validation pipelines could exec
 
 The sanity-check checkpoint and metrics are not used as baseline research results.
 
-The full experiments will start from the original pretrained weights.
+Both full baseline experiments started from their respective original pretrained weights. The initial sanity-check checkpoint was not reused.
 
 Google Drive is used for persistent dataset storage, training artifacts, and model checkpoints.
 
-The actual environment and GPU specifications will be recorded for each full experiment.
+The completed baseline runs used Ultralytics 8.3.200 and PyTorch 2.14.1+cu130. Python 3.13.16 was recorded in the initial E0 session and Python 3.13.18 in subsequent sessions and final evaluations.
 
 ## 8. Baseline Training (E0)
 
@@ -739,29 +741,27 @@ These settings define the reference configuration for subsequent controlled expe
 
 Training artifacts and model checkpoints are saved under `models/` and excluded from Git tracking.
 
-### E0 Training Progress
+### E0 Training Results
 
-The E0 baseline was trained on the full training split using the repaired `model_ready v2` dataset in Google Colab with an NVIDIA Tesla T4 GPU.
+The E0 baseline completed all 100 epochs on the full training split using `model_ready v2` and an NVIDIA Tesla T4 GPU.
 
 | Parameter | Value |
 |---|---|
-| Planned epochs | 100 |
-| Completed epochs | 47 |
-| Recorded training time | 3.8112 hours |
+| Planned / completed epochs | 100 / 100 |
 | Training images | 14,042 |
 | Validation images | 3,128 |
-| Training status | Interrupted |
+| Training status | Completed |
+| Training sessions | Epochs 1-47 and 48-100 |
+| Recorded training time | 31,739.7 seconds (8.8166 hours) |
 | Saved checkpoints | best.pt, last.pt |
 
-Training was interrupted during epoch 48. GPU access was subsequently unavailable due to Colab usage limits.
+Training was interrupted during epoch 48 and resumed from the saved `last.pt` checkpoint. The original configuration was retained. The combined training history contains 100 unique consecutive epochs. The reported time is the sum of the recorded session times, not elapsed calendar time.
 
-The available checkpoints were preserved for evaluation and potential training resumption.
-
-The reported results are preliminary and do not represent the completed E0 experiment. The original 100-epoch configuration remains unchanged.
+The final validation evaluation uses `best.pt`. The preliminary 47-epoch results are superseded by the completed experiment.
 
 ### 8.1. Additional Lightweight Baseline (YOLOv8n)
 
-YOLOv8n is planned as an additional lightweight reference detector to support the comparative baseline analysis required in Task 05. Its training configuration has been implemented, but training and evaluation remain pending due to limited GPU availability.
+YOLOv8n is an additional lightweight reference detector for the comparative baseline analysis in Task 05. Its training and final validation evaluation have been completed.
 
 The model is initialized from pretrained `yolov8n.pt` weights.
 
@@ -798,6 +798,14 @@ Its inclusion does not modify the primary research objective.
 The additional baseline is excluded from the E0-E5 hyperparameter optimization study and is not the reference model for hypothesis H1.
 
 YOLOv8s E0 remains the primary experimental baseline.
+
+YOLOv8n completed 100 epochs in two sessions (epochs 1-46 and 47-100), resuming from `last.pt`. The recorded session times total 26,075.3 seconds (7.2431 hours). The final evaluation uses `best.pt`.
+
+#### Rationale and limitations of the baseline selection
+
+A conventional detector using handcrafted color, texture or gradient features with a classifier would additionally require region proposals or sliding windows, bounding-box generation and post-processing. The irregular shapes, variable appearance and diffuse boundaries of smoke and fire make the design of such a pipeline particularly challenging. YOLOv8n instead provides a lower-capacity detector with the same output format and evaluation protocol as YOLOv8s, enabling a controlled comparison of detection quality and computational cost.
+
+This is a methodological rationale, not empirical evidence that classical machine learning is inferior. No classical detector was evaluated. The use of two deep-learning baselines instead of a simple and classical ML baseline is a deviation from the default Task 05 requirement and remains subject to supervisor acceptance.
 
 ## 9. Experimental Design
 
@@ -905,56 +913,115 @@ The NMS IoU threshold is 0.70 for both procedures.
 
 These evaluation settings remain identical across all experimental configurations.
 
-### 10.4. Preliminary Baseline Results
+### 10.4. Final Baseline Results
 
-The available E0 checkpoint (`best.pt`) was evaluated locally on the complete validation split using the established evaluation protocol.
+Both completed baseline checkpoints (`best.pt`) were independently evaluated on the same 3,128 validation images, including 1,399 negative images and 3,820 annotated objects, using the established protocol and an NVIDIA Tesla T4 GPU.
 
-| Metric |  Overall | Smoke | Fire |
-|---|---------:|---:|---:|
-| mAP@0.5 |   0.6425 | 0.528 | 0.757 |
-| mAP@0.5:0.95 |   0.3415 | 0.253 | 0.430 |
-| Precision |   0.6607 | 0.629 | 0.692 |
-| Recall |   0.5725 | 0.426 | 0.719 |
-| FP/image | 0.335678 | — | — |
+| Metric | YOLOv8s (E0) | YOLOv8n |
+|---|---:|---:|
+| mAP@0.5 | 0.648607 | 0.617785 |
+| mAP@0.5:0.95 | 0.348733 | 0.329856 |
+| Precision | 0.638942 | 0.665844 |
+| Recall | 0.610427 | 0.547009 |
+| False positives | 1,121 | 1,059 |
+| FP/image | 0.358376 | 0.338555 |
+| Training time (hours) | 8.8166 | 7.2431 |
+| Parameters (fused model) | 11,126,358 | 3,006,038 |
+| GFLOPs (fused model) | 28.4 | 8.1 |
+| Inference time per image (ms) | 4.8 | 2.5 |
 
-A total of 1,050 false-positive detections were identified across
-3,128 validation images, including 1,399 negative images.
+Inference times are indicative measurements from the final validation runs, not a dedicated repeated latency benchmark.
 
-The model demonstrates substantially better detection performance for fire than for smoke. Error analysis indicates that missed or insufficiently localized objects are more frequent than direct confusion between the two classes.
+#### Class-specific results
 
-Training and validation curves indicate continued learning, although differences between training and validation losses suggest a potential risk of overfitting.
+| Model | Class | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall |
+|---|---|---:|---:|---:|---:|
+| YOLOv8s | Smoke | 0.542 | 0.265 | 0.616 | 0.480 |
+| YOLOv8s | Fire | 0.755 | 0.432 | 0.662 | 0.741 |
+| YOLOv8n | Smoke | 0.493 | 0.229 | 0.638 | 0.392 |
+| YOLOv8n | Fire | 0.742 | 0.431 | 0.694 | 0.702 |
 
-These results are preliminary because the planned E0 training has not been completed.
+Class-specific metrics are reported to three decimal places, as displayed in the evaluation logs.
+
+YOLOv8s achieves 3.08 percentage points higher mAP@0.5 and 6.34 percentage points higher Recall. YOLOv8n achieves higher Precision and approximately 5.53% fewer false positives per image, with approximately 73% fewer fused parameters and 18% shorter recorded training time. Neither model dominates across all metrics.
+
+#### Error analysis
+
+| Confusion matrix observation | YOLOv8s | YOLOv8n |
+|---|---:|---:|
+| Correct smoke detections | 798 | 706 |
+| Correct fire detections | 1,570 | 1,535 |
+| Unmatched smoke ground truths | 895 | 990 |
+| Unmatched fire ground truths | 526 | 564 |
+| Cross-class confusions | 31 | 25 |
+| Unmatched smoke predictions | 385 | 354 |
+| Unmatched fire predictions | 648 | 648 |
+
+Smoke is the more difficult class for both models. The proportions of unmatched smoke ground truths are 52.46% and 58.03%, compared with 24.88% and 26.68% for fire, respectively. Direct cross-class confusion is less frequent than unmatched ground truths. Diffuse boundaries, transparency and background similarity are plausible explanations requiring image-level investigation.
+
+The Ultralytics confusion matrix and the custom FP/image procedure use different matching rules. The official FP/image values are taken from `evaluate.py`, not from the confusion matrix background column.
+
+#### Training dynamics
+
+Both models show substantial early improvement followed by a plateau in validation mAP around epochs 50-60. Training localization losses continue to decrease while validation localization losses increase slightly in later epochs, suggesting possible localization overfitting. Validation classification loss generally improves. These observations motivate controlled investigation of training duration and other hyperparameters, but do not establish an optimal epoch count.
+
+#### Implications for H1
+
+The E0 validation results imply provisional optimization targets of mAP@0.5 >= 0.678607, Recall >= 0.590427 and FP/image <= 0.3404572 (using the reported rounded baseline value). All three criteria must be satisfied jointly. Final hypothesis assessment will use the held-out test set after model selection. YOLOv8n is not the H1 reference.
 
 #### Training and Evaluation Artifacts
 
-The experimental results are stored in:
+The final results are stored in:
 
-`reports/baselines/E0_baseline/`
+- `reports/baselines/E0_baseline/`
+- `reports/baselines/baseline_yolov8n/`
 
-- `results.csv` — training history.
-- `validation_metrics.png` — validation metric curves.
-- `training_validation_losses.png` — training and validation losses.
-- `confusion_matrix.png` — detection confusion matrix.
-- `confusion_matrix_normalized.png` — normalized confusion matrix.
-- `evaluation_metrics.json` — preliminary validation metrics and evaluation settings.
-- Additional metric curves and example validation predictions.
+Each directory contains 16 files: `results.csv`, `evaluation_metrics.json`, `validation_metrics.png`, `training_validation_losses.png`, two confusion matrices, four metric curves and six example validation images (labels and predictions).
 
-![Validation metrics](reports/baselines/E0_baseline/validation_metrics.png)
+![YOLOv8s validation metrics](reports/baselines/E0_baseline/validation_metrics.png)
 
-![Training and validation losses](reports/baselines/E0_baseline/training_validation_losses.png)
+![YOLOv8s training and validation losses](reports/baselines/E0_baseline/training_validation_losses.png)
 
-![Normalized confusion matrix](reports/baselines/E0_baseline/confusion_matrix_normalized.png)
+![YOLOv8s normalized confusion matrix](reports/baselines/E0_baseline/confusion_matrix_normalized.png)
 
-To reproduce the training visualizations:
+![YOLOv8n validation metrics](reports/baselines/baseline_yolov8n/validation_metrics.png)
+
+![YOLOv8n training and validation losses](reports/baselines/baseline_yolov8n/training_validation_losses.png)
+
+![YOLOv8n normalized confusion matrix](reports/baselines/baseline_yolov8n/confusion_matrix_normalized.png)
+
+#### Reproducing Training Visualizations
+
+To regenerate training and validation plots for both
+baseline models, run:
 
 ```powershell
 python src/evaluation/plot_training_results.py
 ```
 
-The original training history must be available at `models/E0_baseline/results.csv`.
+To regenerate plots for an individual baseline, run:
 
-The held-out test set has not been used for model evaluation or hyperparameter selection. The research hypothesis H1 remains unverified.
+```powershell
+python src/evaluation/plot_training_results.py --experiment E0_baseline
+python src/evaluation/plot_training_results.py --experiment baseline_yolov8n
+```
+
+The script uses the complete training histories stored in
+`reports/baselines/`. No model weights, dataset images,
+GPU access, or additional training are required.
+
+The script verifies epoch continuity and accounts for
+training-time resets caused by resumed training sessions.
+
+The reported training time represents the recorded
+training duration, excluding interruptions and unrecorded
+partial epochs.
+
+The script also supports custom experiment CSV files
+through the `--results`, `--output`, and `--model-name`
+arguments, enabling reuse in subsequent E1-E5 experiments.
+
+The held-out test set has not been used for model evaluation or hyperparameter selection. H1 remains unverified.
 
 ## 11. Technical Verification
 
@@ -993,7 +1060,7 @@ The smoke test is not considered a baseline research experiment.
 - Final dataset validation completed with zero errors.
 - Original group-based dataset split preserved.
 
-Partial E0 training and preliminary validation evaluation have been completed. Full E0 training, additional YOLOv8n training, and comparative baseline evaluation remain pending.
+Both baseline training runs and final validation evaluations are complete. Local checks confirmed 16 artifacts per model, 100 consecutive epochs, completed training status, final validation results and no test-set evaluation.
 
 ## 12. Reproducibility
 
@@ -1017,7 +1084,7 @@ For each full experiment, the following information should be recorded:
 
 To reproduce an experiment, the same dataset split, initial weights, training configuration, and evaluation protocol should be used.
 
-Deterministic settings are enabled where supported, although exact numerical reproducibility across different hardware and software environments cannot be guaranteed.
+Deterministic settings are enabled where supported, although exact numerical reproducibility across different hardware and software environments cannot be guaranteed. Both baselines use a single seed (42); between-seed variability has not been measured. Training checkpoints and reference dataset archives are stored externally on Google Drive and are not included in Git. For Colab training, adapt the dataset and output paths, select the GPU device, retain the configured hyperparameters and save checkpoints persistently. Both completed runs were resumed from checkpoints after interruptions.
 
 ## 13. Project Status
 
@@ -1049,25 +1116,20 @@ Deterministic settings are enabled where supported, although exact numerical rep
 
 ### Task 05 - Baseline Models
 
-- [x] GPU environment configuration.
-- [x] GPU sanity check.
-- [x] JPEG integrity verification and repair.
-- [x] Reference dataset version 2 preparation.
+- [x] GPU environment configuration and sanity check.
+- [x] JPEG integrity verification and reference dataset version 2 preparation.
 - [x] Final dataset validation.
-- [x] YOLOv8s baseline configuration.
-- [x] Additional YOLOv8n baseline configuration.
-- [x] Partial YOLOv8s training (47/100 epochs).
-- [x] Checkpoint preservation.
-- [x] Preliminary standard validation metrics.
+- [x] YOLOv8s and YOLOv8n baseline configurations.
+- [x] Full YOLOv8s baseline training (100/100 epochs).
+- [x] Full YOLOv8n baseline training (100/100 epochs).
+- [x] Checkpoint preservation and training resumption.
+- [x] Final standard validation metrics and FP/image evaluation for both models.
 - [x] Training and validation curve visualization.
-- [x] Preliminary baseline error analysis.
-- [x] Preliminary baseline results analysis.
-- [x] Preliminary FP/image evaluation.
-- [ ] Full YOLOv8s baseline training.
-- [ ] Full YOLOv8n baseline training.
-- [ ] Comparative baseline evaluation.
+- [x] Comparative baseline evaluation and error analysis.
+- [x] Local verification of final result artifacts.
+- [ ] Final revised submission and supervisor acceptance of the baseline selection.
 
-The remaining experiments will be completed when sufficient GPU resources become available. Preliminary results are not treated as final experimental findings.
+The baseline experiments are complete. Their final validation results supersede the preliminary E0 results.
 
 ### Task 06 - Target Model
 
@@ -1076,4 +1138,5 @@ The remaining experiments will be completed when sufficient GPU resources become
 - [ ] Final held-out test evaluation.
 - [ ] Research hypothesis verification.
 
-The repository is under active development and does not yet contain final experimental results.
+The repository is under active development. Final baseline validation results are available; target-model optimization and final held-out test evaluation remain pending.
+````

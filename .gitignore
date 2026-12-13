@@ -56,9 +56,19 @@ reports/preprocessing/*
 # Baseline experiment reports
 !reports/baselines/
 reports/baselines/*
+
+# YOLOv8s (E0) baseline results
 !reports/baselines/E0_baseline/
 reports/baselines/E0_baseline/*
 !reports/baselines/E0_baseline/*.csv
 !reports/baselines/E0_baseline/*.png
 !reports/baselines/E0_baseline/*.json
 !reports/baselines/E0_baseline/*.jpg
+
+# YOLOv8n baseline results
+!reports/baselines/baseline_yolov8n/
+reports/baselines/baseline_yolov8n/*
+!reports/baselines/baseline_yolov8n/*.csv
+!reports/baselines/baseline_yolov8n/*.png
+!reports/baselines/baseline_yolov8n/*.json
+!reports/baselines/baseline_yolov8n/*.jpg
