@@ -72,3 +72,29 @@ reports/baselines/baseline_yolov8n/*
 !reports/baselines/baseline_yolov8n/*.png
 !reports/baselines/baseline_yolov8n/*.json
 !reports/baselines/baseline_yolov8n/*.jpg
+
+# E0 baseline error analysis
+!reports/error_analysis/
+reports/error_analysis/*
+!reports/error_analysis/E0_baseline/
+reports/error_analysis/E0_baseline/*
+!reports/error_analysis/E0_baseline/*.csv
+!reports/error_analysis/E0_baseline/*.json
+
+# Error analysis plots
+!reports/error_analysis/E0_baseline/plots/
+!reports/error_analysis/E0_baseline/plots/*.png
+
+# Visual error review
+!reports/error_analysis/E0_baseline/visual_examples/
+reports/error_analysis/E0_baseline/visual_examples/*
+!reports/error_analysis/E0_baseline/visual_examples/*.csv
+!reports/error_analysis/E0_baseline/visual_examples/*.json
+
+# Annotation audit sample
+!reports/eda/annotation_audit/
+reports/eda/annotation_audit/*
+!reports/eda/annotation_audit/annotation_audit.csv
+
+# Local annotation audit archive
+/annotation_audit_images.zip

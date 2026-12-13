@@ -1,0 +1,34 @@
+feature,value,count,percentage
+low_contrast,partial,19,42.22
+low_contrast,yes,11,24.44
+low_contrast,none,10,22.22
+low_contrast,no,5,11.11
+diffuse_smoke,yes,39,86.67
+diffuse_smoke,uncertain,4,8.89
+diffuse_smoke,no,2,4.44
+complex_background,yes,26,57.78
+complex_background,no,19,42.22
+occlusion,yes,26,57.78
+occlusion,not_observed,10,22.22
+occlusion,uncertain,5,11.11
+occlusion,no,4,8.89
+poor_image_quality,not_observed,24,53.33
+poor_image_quality,yes,11,24.44
+poor_image_quality,uncertain,10,22.22
+annotation_quality,uncertain,23,51.11
+annotation_quality,not_observed,20,44.44
+annotation_quality,plausible,2,4.44
+possible_missing_annotation,uncertain,28,62.22
+possible_missing_annotation,not_observed,17,37.78
+observed_error,missed,8,17.78
+observed_error,localization,8,17.78
+observed_error,classification,6,13.33
+observed_error,duplicate,5,11.11
+observed_error,background,5,11.11
+observed_error,none,5,11.11
+observed_error,classification_localization,2,4.44
+observed_error,localization; multiple fire errors,2,4.44
+observed_error,localization; classification FP,1,2.22
+observed_error,missed; multiple fire errors,1,2.22
+observed_error,localization; missed,1,2.22
+observed_error,missed; background FP,1,2.22

@@ -1,0 +1,50 @@
+{
+    "images_evaluated": 3128,
+    "ground_truth_objects": 3820,
+    "predictions": 3409,
+    "tp": 2288,
+    "fp": 1121,
+    "fn": 1532,
+    "precision_at_conf_025": 0.6711645643883837,
+    "recall_at_conf_025": 0.5989528795811518,
+    "fp_per_image": 0.3583759590792839,
+    "negative_images": 1399,
+    "negative_images_with_fp": 65,
+    "negative_image_false_alarm_rate": 0.04646175839885633,
+    "fp_on_negative_images": 71,
+    "fp_on_positive_images": 1050,
+    "fp_per_negative_image": 0.05075053609721229,
+    "fp_error_types": {
+        "localization": 581,
+        "background": 334,
+        "duplicate": 149,
+        "classification": 30,
+        "classification_localization": 27
+    },
+    "fn_error_types": {
+        "missed": 898,
+        "localization": 386,
+        "classification_localization": 186,
+        "classification": 61,
+        "matching_conflict": 1
+    },
+    "experiment": "E0_baseline",
+    "split": "val",
+    "test_set_used": false,
+    "weights": "best.pt",
+    "weights_sha256": "302b1e1a77d64dc0c8cdb1b796244214a7476edbe2e4771b1a5d5b25cd16595f",
+    "device": "cpu",
+    "confidence_threshold": 0.25,
+    "nms_iou": 0.7,
+    "matching_iou": 0.5,
+    "diagnostic_overlap_iou": 0.1,
+    "imgsz": 640,
+    "image_limit": null,
+    "analysis_type": "full_validation",
+    "matching_rule": "class-aware, one-to-one, descending confidence",
+    "object_size_thresholds": {
+        "small": "area < 0.01",
+        "medium": "0.01 <= area < 0.10",
+        "large": "area >= 0.10"
+    }
+}

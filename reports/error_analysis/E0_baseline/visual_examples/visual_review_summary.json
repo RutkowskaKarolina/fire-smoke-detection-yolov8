@@ -1,0 +1,78 @@
+{
+    "model": "E0_baseline",
+    "split": "val",
+    "test_set_used": false,
+    "reviewed_samples": 45,
+    "unique_images": 45,
+    "sampling_strategy": "category-based purposive sampling",
+    "representative_sample": false,
+    "category_counts": {
+        "small_smoke_fn": 5,
+        "medium_smoke_fn": 5,
+        "large_smoke_fn": 5,
+        "fire_fn": 5,
+        "localization_fp": 5,
+        "duplicate_fp": 5,
+        "classification_fp": 5,
+        "negative_image_fp": 5,
+        "correct_smoke": 5
+    },
+    "observations": {
+        "low_contrast": {
+            "partial": 19,
+            "yes": 11,
+            "none": 10,
+            "no": 5
+        },
+        "diffuse_smoke": {
+            "yes": 39,
+            "uncertain": 4,
+            "no": 2
+        },
+        "complex_background": {
+            "yes": 26,
+            "no": 19
+        },
+        "occlusion": {
+            "yes": 26,
+            "not_observed": 10,
+            "uncertain": 5,
+            "no": 4
+        },
+        "poor_image_quality": {
+            "not_observed": 24,
+            "yes": 11,
+            "uncertain": 10
+        },
+        "annotation_quality": {
+            "uncertain": 23,
+            "not_observed": 20,
+            "plausible": 2
+        },
+        "possible_missing_annotation": {
+            "uncertain": 28,
+            "not_observed": 17
+        },
+        "observed_error": {
+            "missed": 8,
+            "localization": 8,
+            "classification": 6,
+            "duplicate": 5,
+            "background": 5,
+            "none": 5,
+            "classification_localization": 2,
+            "localization; multiple fire errors": 2,
+            "localization; classification FP": 1,
+            "missed; multiple fire errors": 1,
+            "localization; missed": 1,
+            "missed; background FP": 1
+        }
+    },
+    "limitations": [
+        "The sample was selected by error category.",
+        "The results are descriptive, not population estimates.",
+        "Visual observations are subjective.",
+        "Possible causes are hypotheses, not confirmed causes.",
+        "Different images may show similar scenes."
+    ]
+}
